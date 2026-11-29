@@ -66,7 +66,7 @@ func ReadExcelToObject(filePath, sheet string, object interface{}) error {
 	return nil
 }
 
-func ReadRowsInSheet(filePath, sheet string) ([]string, error) {
+func ReadCells(filePath, sheet string) ([]string, error) {
 	file, err := excelize.OpenFile(filePath)
 	if err != nil {
 		return nil, errors.WithStack(err)
@@ -83,6 +83,53 @@ func ReadRowsInSheet(filePath, sheet string) ([]string, error) {
 		}
 	}
 	return ret, nil
+}
+
+func WriteExcel(filePath, sheet string, columns []string, rows [][]string) error {
+	file, err := excelize.OpenFile(filePath)
+	if err != nil {
+		return errors.WithStack(err)
+	}
+	defer file.Close()
+	idx, err := file.NewSheet(sheet)
+	if err != nil {
+		return errors.WithStack(err)
+	}
+	// 设置工作簿的默认工作表（非必须）
+	file.SetActiveSheet(idx)
+
+	for idx, column := range columns {
+		if err := file.SetCellValue(sheet, GetColumnName(idx)+"1", column); err != nil {
+			return errors.WithStack(err)
+		}
+	}
+
+	for rowIdx, row := range rows {
+		for cellIdx, cell := range row {
+			if err := file.SetCellValue(sheet, GetColumnName(cellIdx)+strconv.Itoa(rowIdx+2), cell); err != nil {
+				return errors.WithStack(err)
+			}
+		}
+	}
+	return errors.WithStack(file.Save())
+}
+
+// GetColumnName 按 0 基下标生成 Excel 列名：0→A，25→Z，26→AA，27→AB。
+// 列名是没有 0 位的 26 进制，所以每一位取余后要把下标减 1 再进位。
+func GetColumnName(idx int) string {
+	const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+	if idx < 0 {
+		return ""
+	}
+	name := make([]byte, 0, 3)
+	for idx >= 0 {
+		name = append(name, letters[idx%len(letters)])
+		idx = idx/len(letters) - 1
+	}
+	for i, j := 0, len(name)-1; i < j; i, j = i+1, j-1 {
+		name[i], name[j] = name[j], name[i]
+	}
+	return string(name)
 }
 
 func CountLines(filePath string) (map[string]int, error) {
