@@ -11,8 +11,8 @@ type Retryer struct {
 	// Num: 重试次数
 	Num int
 
-	// interval: 重试间隔
-	interval time.Duration
+	// Interval: 重试间隔
+	Interval time.Duration
 
 	// RetryErr: 设置时其余的 error 自动忽视
 	RetryErr []error
@@ -45,7 +45,7 @@ func (re *Retryer) Do() error {
 		if count == 0 {
 			break
 		}
-		time.Sleep(re.interval)
+		time.Sleep(re.Interval)
 	}
 	return err
 }
