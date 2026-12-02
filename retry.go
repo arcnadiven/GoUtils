@@ -1,10 +1,7 @@
 package utils
 
 import (
-	"strings"
 	"time"
-
-	"github.com/pkg/errors"
 )
 
 type Retryer struct {
@@ -14,8 +11,8 @@ type Retryer struct {
 	// Interval: 重试间隔
 	Interval time.Duration
 
-	// RetryErr: 设置时其余的 error 自动忽视
-	RetryErr []error
+	// IncludedErr: 设置时, 仅在其中的 error会被重试，其余的 error 自动忽视
+	IncludedErr []error
 
 	// ExcludedErr: 设置时, 若出现的error在其中则被忽视
 	ExcludedErr []error
@@ -31,8 +28,8 @@ func (re *Retryer) Do() error {
 		if err = re.Fn(); err == nil {
 			break
 		}
-		if len(re.RetryErr) != 0 {
-			if !ContainsError(re.ExcludedErr, err) {
+		if len(re.IncludedErr) != 0 {
+			if !ContainsError(re.IncludedErr, err) {
 				break
 			}
 		} else {
@@ -63,25 +60,4 @@ func RetryInterval(num int, interval time.Duration, f func() error) error {
 		time.Sleep(interval)
 	}
 	return err
-}
-
-func ContainsError(errs []error, err error) bool {
-	for _, item := range errs {
-		if strings.Contains(err.Error(), item.Error()) {
-			return true
-		}
-	}
-	return false
-}
-
-func HasError(errs []error, err error) bool {
-	if err == nil {
-		return false
-	}
-	for _, item := range errs {
-		if errors.Is(err, item) {
-			return true
-		}
-	}
-	return false
 }
